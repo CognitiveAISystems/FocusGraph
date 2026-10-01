@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools==75.8.0", "wheel==0.45.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "focusgraph-anonymous"
+version = "0.1.0"
+requires-python = ">=3.11,<3.14"
+dependencies = ["numpy==2.4.2", "opencv-python-headless==4.13.0.92", "tqdm==4.67.1"]
+
+[project.optional-dependencies]
+evolution = ["openevolve==0.2.25"]
+test = ["pytest==8.3.5", "pillow==11.1.0"]
+qa = ["pillow==11.1.0", "pyarrow==25.0.0", "pyyaml==6.0.3", "qwen-vl-utils==0.0.11", "transformers==5.16.1", "accelerate==1.14.0", "torchvision"]
+graphs = ["torchvision", "decord", "transformers==5.16.1", "accelerate==1.14.0", "pillow==11.1.0"]
+train = ["pyarrow==25.0.0", "pyyaml==6.0.3", "sentence-transformers==5.6.0", "peft==0.19.1", "transformers==5.16.1", "accelerate==1.14.0", "deepspeed==0.19.7"]
+
+[project.scripts]
+focusgraph = "focusgraph.cli:main"
+focusgraph-c1 = "focusgraph.graphs.run_c1_captioning:main"
+focusgraph-c2 = "focusgraph.graphs.run_c2_grounding:main"
+focusgraph-c3 = "focusgraph.graphs.run_c3_consolidation:main"
+focusgraph-segment-manifest = "focusgraph.data.build_segment_manifest:main"
+focusgraph-canonical = "focusgraph.data.canonical_dataset:main"
+focusgraph-align = "focusgraph.selector.train_focusgraph_caption_then_selector_dp:main"
+focusgraph-train-gelm = "focusgraph.selector.train_focusgraph_gelm:main"
+focusgraph-evaluate-gelm = "focusgraph.selector.evaluate_focusgraph_gelm_combined:main"
+focusgraph-findingdory-infer = "focusgraph.selector.evaluate_focusgraph_gelm_findingdory:main"
+focusgraph-hourvideo-infer = "focusgraph.selector.extract_focusgraph_gelm_hourvideo:main"
+focusgraph-psfr-evolution = "focusgraph.psfr.evolution:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+focusgraph = ["configs/*.json", "configs/*.yaml", "psfr/search/*.json", "psfr/search/*.txt", "psfr/search/*.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

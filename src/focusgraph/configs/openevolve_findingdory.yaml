@@ -1,0 +1,358 @@
+# Configuration for PSFR intersection with FindingDory GT maximization example
+max_iterations: 10000
+random_seed: 42
+checkpoint_interval: 1
+language: "python"
+log_level: "INFO"
+
+# LLM configuration
+llm:
+  primary_model: "deepseek-reasoner"
+  primary_model_weight: 1.0
+  api_base: "https://api.deepseek.com"
+  api_key: ${DEEPSEEK_API_KEY}
+  temperature: 0.5
+  max_tokens: 64000
+  timeout: 600
+
+# Prompt configuration
+prompt:
+  system_message: |
+    You are an expert in key frame selection methods for question-answering (QA) on different datasets, especially on FindingDory.
+
+    You are developing a new competitive training-free key frames selection method for FindingDory that relies on precomputed scores.
+
+    Program that precomputes scores for each FindingDory video:
+    ```
+    # standard imports
+    import sys
+    import json
+    import pathlib
+    import multiprocessing as mp
+    from tqdm import tqdm
+
+    BASE_DIR = pathlib.Path(__file__).parents[1]
+    sys.path.append(str(BASE_DIR / "src"))
+
+    # cv & related imports
+    import numpy as np
+    import cv2 as cv
+
+    # other imports
+    from psfr.utils import (
+        resize_image,
+        make_grey,
+        remove_duplicate_points_from_second_array,
+        build_patches,
+        filter_patch_points,
+    )
+    from psfr.shi_tomasi import shi_tomasi_with_patching_and_sorting, custom_sorting_by_quality
+    from psfr.lucas_kanade import lucas_kanade_track
+
+    # -------------------- helper functions --------------------
+
+    def _robust_minmax(arr: np.ndarray, p_lo: float = 5.0, p_hi: float = 95.0) -> np.ndarray:
+        if len(arr) == 0:
+            return arr
+        lo = np.percentile(arr, p_lo)
+        hi = np.percentile(arr, p_hi)
+        if hi <= lo:
+            hi = lo + 1e-6
+        out = (arr - lo) / (hi - lo)
+        return np.clip(out, 0.0, 1.0)
+
+    def _gray_entropy(gray: np.ndarray) -> float:
+        hist = cv.calcHist([gray], [0], None, [256], [0, 256]).ravel().astype(np.float64)
+        p = hist / max(1.0, hist.sum())
+        p = p[p > 0]
+        return float(-np.sum(p * np.log2(p)))
+
+    def _edge_density(gray: np.ndarray, t1: int, t2: int) -> float:
+        edges = cv.Canny(gray, t1, t2)
+        return float((edges > 0).sum()) / float(gray.size)
+
+    def _hsv_hist_cosine(bgr: np.ndarray, bins=(12, 6, 6)) -> np.ndarray:
+        hsv = cv.cvtColor(bgr, cv.COLOR_BGR2HSV)
+        hist = cv.calcHist([hsv], [0, 1, 2], None, bins, [0, 180, 0, 256, 0, 256]).astype(np.float32)
+        hist = hist.ravel()
+        norm = np.linalg.norm(hist) + 1e-8
+        return hist / norm
+
+    def _center_mask(W: int, H: int, frac: float) -> tuple[int,int,int,int]:
+        cw = max(1, int(W * frac))
+        ch = max(1, int(H * frac))
+        x = (W - cw) // 2
+        y = (H - ch) // 2
+        return x, y, cw, ch
+
+    # -------------------- main scoring function --------------------
+
+    def compute_frame_scores(
+        video_path: pathlib.Path,
+        patching: dict,
+        shi: dict,
+        lk: dict,
+        selection: dict,
+        preprocess: dict = None
+    ) -> dict:
+        preprocess = preprocess or {}
+        rz = preprocess.get("resize", {})
+        rz_w = rz.get("width")
+        rz_h = rz.get("height")
+        keep_aspect = bool(preprocess.get("keep_aspect", False))
+        interp = str(preprocess.get("interpolation", "linear"))
+
+        def _pre(img):
+            return resize_image(img, width=rz_w, height=rz_h, keep_aspect=keep_aspect, interpolation=interp)
+
+        # ---------------- video ----------------
+        cap = cv.VideoCapture(str(video_path))
+        if not cap.isOpened():
+            raise FileNotFoundError(f"Cannot open video: {video_path}")
+        T = int(cap.get(cv.CAP_PROP_FRAME_COUNT))
+        if T <= 0:
+            raise ValueError(f"No frames in video: {video_path}")
+
+        # ---------------- init ----------------
+        nw, nh = int(patching["nw"]), int(patching["nh"])
+        centroidal = bool(patching.get("centroidal", True))
+        CORNERS_LIMIT = int(shi["corners_limit_per_image"])
+
+        canny_t1 = int(selection.get("canny_t1", 50))
+        canny_t2 = int(selection.get("canny_t2", 150))
+        center_frac = float(selection.get("center_frac", 0.5))
+        tau = float(selection.get("retention_tau", 0.5))
+        min_k = int(selection.get("min_patches_k", 3))
+
+        w_corner = float(selection.get("w_corner", 0.35))
+        w_center = float(selection.get("w_center", 0.25))
+        w_edge = float(selection.get("w_edge", 0.15))
+        w_entropy = float(selection.get("w_entropy", 0.10))
+        w_motion = float(selection.get("w_motion", 0.10))
+        w_lowret = float(selection.get("w_lowret", 0.05))
+
+        thr_corner = float(selection.get("thr_corner_norm", 0.05))
+        thr_entropy = float(selection.get("thr_entropy_norm", 0.10))
+        thr_edge = float(selection.get("thr_edge_norm", 0.05))
+
+        # ---------------- read first frame ----------------
+        cap.set(cv.CAP_PROP_POS_FRAMES, 0)
+        ret, first_frame = cap.read()
+        first_img = _pre(first_frame)
+        H, W = first_img.shape[:2]
+        patches = build_patches(W, H, nw, nh, centroidal)
+
+        grey0 = make_grey(first_img)
+        base_pts = shi_tomasi_with_patching_and_sorting(
+            grey0, nw=nw, nh=nh, centroidal=centroidal, need_grey=False,
+            max_corners_patch=int(shi["max_corners_patch"]),
+            maxCorners=CORNERS_LIMIT,
+            dedup_radius=float(shi["dedup_radius"]),
+            qualityLevel=float(shi["qualityLevel"]),
+            minDistance=float(shi["minDistance"]),
+            useHarrisDetector=bool(shi["useHarrisDetector"]),
+            blockSize=int(shi["blockSize"]),
+            gradientSize=int(shi["gradientSize"]),
+            k=float(shi["k"]),
+            custom_sort=custom_sorting_by_quality
+        )
+
+        init_counts = np.zeros(len(patches), dtype=np.int32)
+        for pid, p in enumerate(patches):
+            idx, _ = filter_patch_points(p, base_pts)
+            init_counts[pid] = int(idx.size)
+
+        # LK params
+        winSize = tuple(int(x) for x in lk["winSize"])
+        criteria_flag, criteria_count, criteria_eps = lk["criteria"]
+        lk_kwargs = dict(
+            winSize=winSize,
+            maxLevel=int(lk["maxLevel"]),
+            criteria=(int(criteria_flag), int(criteria_count), float(criteria_eps))
+        )
+
+        # ---------------- metrics arrays ----------------
+        mean_brightness = np.zeros(T, dtype=np.float32)
+        entropy_arr = np.zeros(T, dtype=np.float32)
+        edge_density_arr = np.zeros(T, dtype=np.float32)
+        corner_count = np.zeros(T, dtype=np.float32)
+        center_corner = np.zeros(T, dtype=np.float32)
+        motion_med = np.zeros(T, dtype=np.float32)
+        lowret_count = np.zeros(T, dtype=np.int32)
+        hsv_hists = [None] * T  # type: ignore
+
+        mean_brightness[0] = float(grey0.mean())
+        entropy_arr[0] = _gray_entropy(grey0)
+        edge_density_arr[0] = _edge_density(grey0, canny_t1, canny_t2)
+        corner_count[0] = float(len(base_pts))
+        x, y, cw, ch = _center_mask(W, H, center_frac)
+        if len(base_pts):
+            in_center = (
+                (base_pts[:, 0] >= x) & (base_pts[:, 0] <= x + cw) &
+                (base_pts[:, 1] >= y) & (base_pts[:, 1] <= y + ch)
+            )
+            center_corner[0] = float(np.count_nonzero(in_center))
+        hsv_hists[0] = _hsv_hist_cosine(first_img)
+
+        frames = [first_img]
+
+        # ---------------- main loop ----------------
+        for i in range(1, T):
+            cap.set(cv.CAP_PROP_POS_FRAMES, i)
+            ret, frame = cap.read()
+            if not ret or frame is None:
+                break
+            curr = _pre(frame)
+            frames.append(curr)
+            prevg, currg = make_grey(frames[i - 1]), make_grey(curr)
+
+            tracked_idx, tracked_xy = lucas_kanade_track(
+                prevg, currg, base_pts,
+                nw=nw, nh=nh, centroidal=centroidal,
+                max_error=float(lk["max_error"]),
+                **lk_kwargs
+            )
+
+            tracked_mask = np.zeros(base_pts.shape[0], dtype=np.uint8)
+            tracked_mask[tracked_idx] = 1
+
+            per_patch_tracked = np.zeros(len(patches), dtype=np.int32)
+            for pid, p in enumerate(patches):
+                idx, _ = filter_patch_points(p, base_pts)
+                if idx.size:
+                    per_patch_tracked[pid] = int(tracked_mask[idx].sum())
+
+            low_ret = 0
+            for pid in range(len(patches)):
+                if init_counts[pid] > 0 and per_patch_tracked[pid] / float(init_counts[pid]) < tau:
+                    low_ret += 1
+            lowret_count[i] = low_ret
+
+            refill = max(0, CORNERS_LIMIT - int(tracked_xy.shape[0]))
+            new_pts = shi_tomasi_with_patching_and_sorting(
+                currg, nw=nw, nh=nh, centroidal=centroidal, need_grey=False,
+                max_corners_patch=int(shi["max_corners_patch"]),
+                maxCorners=refill,
+                dedup_radius=float(shi["dedup_radius"]),
+                qualityLevel=float(shi["qualityLevel"]),
+                minDistance=float(shi["minDistance"]),
+                useHarrisDetector=bool(shi["useHarrisDetector"]),
+                blockSize=int(shi["blockSize"]),
+                gradientSize=int(shi["gradientSize"]),
+                k=float(shi["k"]),
+                custom_sort=custom_sorting_by_quality
+            )
+
+            new_pts = remove_duplicate_points_from_second_array(tracked_xy, new_pts, radius=float(shi["dedup_radius"]))
+            base_pts = np.vstack([tracked_xy, new_pts]) if new_pts.size else tracked_xy
+
+            mean_brightness[i] = float(currg.mean())
+            entropy_arr[i] = _gray_entropy(currg)
+            edge_density_arr[i] = _edge_density(currg, canny_t1, canny_t2)
+            corner_count[i] = float(len(base_pts))
+            x, y, cw, ch = _center_mask(W, H, center_frac)
+            if len(base_pts):
+                in_center = (
+                    (base_pts[:, 0] >= x) & (base_pts[:, 0] <= x + cw) &
+                    (base_pts[:, 1] >= y) & (base_pts[:, 1] <= y + ch)
+                )
+                center_corner[i] = float(np.count_nonzero(in_center))
+            hsv_hists[i] = _hsv_hist_cosine(curr)
+
+        cap.release()
+
+        # ---------------- scoring ----------------
+        corner_n = _robust_minmax(corner_count)
+        center_n = _robust_minmax(center_corner)
+        edge_n = _robust_minmax(edge_density_arr)
+        entr_n = _robust_minmax(entropy_arr)
+        motion_n = _robust_minmax(motion_med)  # always 0, so do not rely on motion
+        lowret_n = _robust_minmax(lowret_count.astype(np.float32))
+    ```
+
+    Your task is to propose a new method or improvement or change that surpasses the current implementation in terms of the combined score, defined as composite of average of `calc_joined_fbeta_single_instance` (defined later) and the average execution time.
+    You need to implement a function `select(scores: np.ndarray, hsv_hists: np.ndarray) -> list[int]` that will select key frames based on scores (of shape (frames_count, 6), float32) and histograms (of shape (frames_count, 432), float32).
+    Score vector for each frame consists of 6 values: (corner_n, center_n, edge_n, entr_n, motion_n, lowret_n). `motion_n` is always zero, so do not rely on it.
+    Function should use only CPU. Indices in the output list should be 0-based.
+    You can use up to 15 seconds of Python compute to select up to 96 frames (hard cap). Remember: selecting more frames doesn’t automatically mean a better score — though, honestly, it often does.
+    You do not need to provide cli support. Only select() function matters.
+
+    The answer (selected indices) will be evaluated using this function (with default params, so beta = sqrt(2) and agg = "min"):
+    ```
+    def calc_joined_fbeta_single_instance(
+        pred_indices: list[int],
+        gt_answer: list[list[int]],
+        *,
+        beta: float = (2.0 ** 0.5),  # recall is 2 times more important than precision
+        agg: str = "min",
+        eps: float = 1e-12,
+    ) -> float:
+        assert gt_answer != [[-1]] and len(gt_answer) > 0
+
+        if beta <= 0:
+            raise ValueError("`beta` must be > 0.")
+
+        if not pred_indices:
+            return 0.0
+
+        pred_set, pred_len = set(pred_indices), len(pred_indices)
+
+        scores: list[float] = []
+
+        for gt_set_raw in gt_answer:
+            gt_set = set(gt_set_raw)
+            gt_len = len(gt_set)
+
+            if gt_len == 0:
+                scores.append(1.0)
+                continue
+
+            overlap = len(pred_set & gt_set)
+            if overlap == 0:
+                scores.append(0.0)
+                continue
+
+            precision = overlap / pred_len
+            recall = overlap / gt_len
+
+            fbeta = (1.0 + (beta ** 2)) * precision * recall / ((beta ** 2) * precision + recall + eps)
+            scores.append(fbeta)
+
+        if agg == "max":
+            return max(scores)
+        elif agg == "min":
+            return min(scores)
+        elif agg == "avg":
+            return sum(scores) / len(scores)
+
+        raise ValueError("Aggregation must be 'max', 'min' or 'avg'.")
+    ```
+    Average of this score across (almost) all validation questions will be `average_gt_fbeta_score`.
+    Remember, that we deliberately removed (from evaluation process) validation samples where the ground truth answer is empty.
+
+    It is recommended to write outputs of some important steps (and their state, truncated, if possible) into stdout to save important information about the inference or underlying data (scores, and how do they look like) (this information can be used in future LLM calls for debug / new ideas). stdout and stderr streams will be merged into stderr. In the stdout stream will be only the select(...) answer in JSON format.
+
+  include_artifacts: true
+  num_top_programs: 3
+  num_diverse_programs: 2
+  suggest_simplification_after_chars: 5000
+  concise_implementation_max_lines: 200
+  comprehensive_implementation_min_lines: 600
+
+# Database configuration
+database:
+  population_size: 100
+  archive_size: 40
+  num_islands: 3
+  elite_selection_ratio: 0.2
+  exploitation_ratio: 0.7
+
+# Evaluator configuration
+evaluator:
+  timeout: 1500
+  cascade_evaluation: false
+  parallel_evaluations: 3
+
+# Evolution settings
+diff_based_evolution: true
+max_code_length: 150000

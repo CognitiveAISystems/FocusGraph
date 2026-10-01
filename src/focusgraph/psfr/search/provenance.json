@@ -1,0 +1,192 @@
+{
+  "schema_version": "focusgraph.psfr-search-provenance.v1",
+  "engine_version": "0.2.25",
+  "engine_checkout_commit": "07e5d2fd2e59bcb10041fdb74f042f4adad82c39",
+  "note": "Source hashes identify local example files, including files not tracked by the engine Git commit. Adaptations preserve objective formulas, candidate sets, feature dimensions and subprocess behavior. The new launcher adapts start_evolution.py checkpoint selection and run flow.",
+  "files": [
+    {
+      "source": "examples/psfr_findingdory_intersection_maximization/evaluator.py",
+      "source_sha256": "a92d470f7f1bb9485cfcfe9609804ab82eab4c4d68d0f7d7d2283a74452bba92",
+      "release": "src/focusgraph/psfr/search/findingdory/evaluator.py",
+      "release_sha256": "903ce1df44023e365fe11968077569a003893df535398896969b157eae0a8a6f",
+      "changes": [
+        "Use package-qualified imports instead of research sys.path edits.",
+        "Replace private paths with FOCUSGRAPH_EVOLUTION_* environment variables.",
+        "Remove private demonstration invocation and correct stale docstrings."
+      ]
+    },
+    {
+      "source": "examples/psfr_findingdory_intersection_maximization/initial_program.py",
+      "source_sha256": "a7218bbde2d92dc8ab369014baf377c9f7c272a64a863af79b14e4f7e9cf4295",
+      "release": "src/focusgraph/psfr/search/findingdory/initial_program.py",
+      "release_sha256": "a7218bbde2d92dc8ab369014baf377c9f7c272a64a863af79b14e4f7e9cf4295",
+      "changes": []
+    },
+    {
+      "source": "examples/psfr_findingdory_intersection_maximization/utils/runner.py",
+      "source_sha256": "c9f3cacf1a65d1d6355df3299b54fe2c84aacc5adce5e81e7aac4e45cecdd504",
+      "release": "src/focusgraph/psfr/search/findingdory/utils/runner.py",
+      "release_sha256": "151da298aa7b9204910ea0b374c2167fb735095deb7688bc1f9480484d72c2e0",
+      "changes": [
+        "Use package-qualified imports instead of research sys.path edits."
+      ]
+    },
+    {
+      "source": "examples/psfr_findingdory_intersection_maximization/utils/utils.py",
+      "source_sha256": "fc7ae1660c1ecd690b12c60f697ce1057a7588442b6fe6e9ac254022ce46b3f9",
+      "release": "src/focusgraph/psfr/search/findingdory/utils/utils.py",
+      "release_sha256": "fc7ae1660c1ecd690b12c60f697ce1057a7588442b6fe6e9ac254022ce46b3f9",
+      "changes": []
+    },
+    {
+      "source": "examples/psfr_findingdory_intersection_maximization/config.yaml",
+      "source_sha256": "6ff384e5562743f954e01ab941c59e1af01bab892420bdde4203e3be619c0d15",
+      "release": "configs/evolution/openevolve_findingdory.yaml",
+      "release_sha256": "75ba9f99887c3b0a48bde50aca5677aaf1c52ef6e0e088aebdcf454df8ad355d",
+      "changes": [
+        "Replace literal API credential with an environment variable; retain original prompt and search settings."
+      ]
+    },
+    {
+      "source": "examples/psfr_gens_intersection_maximization/evaluator.py",
+      "source_sha256": "44d0ed7a3e05175e9d9198bbac72d5fa482d08155c3d88369869b4182ef944fc",
+      "release": "src/focusgraph/psfr/search/gens/evaluator.py",
+      "release_sha256": "5f4401a16f7fa99909623dadee4293da4d09d7610e98520bd12ca05906a99e16",
+      "changes": [
+        "Use package-qualified imports instead of research sys.path edits.",
+        "Replace private paths with FOCUSGRAPH_EVOLUTION_* environment variables.",
+        "Remove private demonstration invocation and correct stale docstrings."
+      ]
+    },
+    {
+      "source": "examples/psfr_gens_intersection_maximization/initial_program.py",
+      "source_sha256": "a7218bbde2d92dc8ab369014baf377c9f7c272a64a863af79b14e4f7e9cf4295",
+      "release": "src/focusgraph/psfr/search/gens/initial_program.py",
+      "release_sha256": "a7218bbde2d92dc8ab369014baf377c9f7c272a64a863af79b14e4f7e9cf4295",
+      "changes": []
+    },
+    {
+      "source": "examples/psfr_gens_intersection_maximization/utils/runner.py",
+      "source_sha256": "0d5e92c60b5147ffb420c68bcbf75d5d9bb10a3a5491c30e9281aacf4c624e55",
+      "release": "src/focusgraph/psfr/search/gens/utils/runner.py",
+      "release_sha256": "a36e20c38b54cb04f0a0c3725dbacc7be10a9e165fafb9955f73c7358687c001",
+      "changes": [
+        "Use package-qualified imports instead of research sys.path edits."
+      ]
+    },
+    {
+      "source": "examples/psfr_gens_intersection_maximization/utils/utils.py",
+      "source_sha256": "fc7ae1660c1ecd690b12c60f697ce1057a7588442b6fe6e9ac254022ce46b3f9",
+      "release": "src/focusgraph/psfr/search/gens/utils/utils.py",
+      "release_sha256": "fc7ae1660c1ecd690b12c60f697ce1057a7588442b6fe6e9ac254022ce46b3f9",
+      "changes": []
+    },
+    {
+      "source": "examples/psfr_gens_intersection_maximization/config.yaml",
+      "source_sha256": "4199471261d483ad7aabb5819f2abe225f678d3d69ed2f0db16e56da72b29f0a",
+      "release": "configs/evolution/openevolve_gens.yaml",
+      "release_sha256": "aa437ac3b14f2bd7bd00d75e87c593b6ba752ed4fdc9310fbe14bd1a75b31894",
+      "changes": [
+        "Replace literal API credential with an environment variable; retain original prompt and search settings."
+      ]
+    },
+    {
+      "source": "examples/psfr_fg_optimization/evaluator.py",
+      "source_sha256": "3f4895ae1afce1ac18601d5756389f3482b36dd906da544178422f517d4ba234",
+      "release": "src/focusgraph/psfr/search/combined/evaluator.py",
+      "release_sha256": "706ae9c90781c1e01559504f4c7ecabdc0137733f24f7f75bba3bc3e6482129a",
+      "changes": [
+        "Use package-qualified imports instead of research sys.path edits.",
+        "Replace private paths with FOCUSGRAPH_EVOLUTION_* environment variables.",
+        "Remove private demonstration invocation and correct stale docstrings."
+      ]
+    },
+    {
+      "source": "examples/psfr_fg_optimization/initial_program.py",
+      "source_sha256": "a7218bbde2d92dc8ab369014baf377c9f7c272a64a863af79b14e4f7e9cf4295",
+      "release": "src/focusgraph/psfr/search/combined/initial_program.py",
+      "release_sha256": "a7218bbde2d92dc8ab369014baf377c9f7c272a64a863af79b14e4f7e9cf4295",
+      "changes": []
+    },
+    {
+      "source": "examples/psfr_fg_optimization/evaluators/findingdory/evaluator.py",
+      "source_sha256": "b8591c97bdca6d00b16dea0d0cfe593aa765c3ea1a454c8f8930bc5204187022",
+      "release": "src/focusgraph/psfr/search/combined/evaluators/findingdory/evaluator.py",
+      "release_sha256": "35db3b3ed6d416e059887503a516fbe8e0c5b9449f5d71403070f1b281cbbdfe",
+      "changes": [
+        "Use package-qualified imports instead of research sys.path edits.",
+        "Replace private paths with FOCUSGRAPH_EVOLUTION_* environment variables.",
+        "Remove private demonstration invocation and correct stale docstrings."
+      ]
+    },
+    {
+      "source": "examples/psfr_fg_optimization/evaluators/findingdory/utils/runner.py",
+      "source_sha256": "6141beeed6fd8aef3f1baeeabfd536dc20d5416ad70eac01aa15a8b71d8bef83",
+      "release": "src/focusgraph/psfr/search/combined/evaluators/findingdory/utils/runner.py",
+      "release_sha256": "6b64e28051de7f7a37cadc37b6c4bbe85350940eb8c374da618cfb235c8aa546",
+      "changes": [
+        "Use package-qualified imports instead of research sys.path edits."
+      ]
+    },
+    {
+      "source": "examples/psfr_fg_optimization/evaluators/findingdory/utils/utils.py",
+      "source_sha256": "ec5c0d43adbb44bd7597e7009424c1d4c93940e02dcb4caab08b27d0bfd5967c",
+      "release": "src/focusgraph/psfr/search/combined/evaluators/findingdory/utils/utils.py",
+      "release_sha256": "ec5c0d43adbb44bd7597e7009424c1d4c93940e02dcb4caab08b27d0bfd5967c",
+      "changes": []
+    },
+    {
+      "source": "examples/psfr_fg_optimization/evaluators/gens/evaluator.py",
+      "source_sha256": "feedadd1b78d2e063ef24091b9bdc9f7fdbf8dc44401875142148f2924aa5ed4",
+      "release": "src/focusgraph/psfr/search/combined/evaluators/gens/evaluator.py",
+      "release_sha256": "06bc33b8740af992752f056d866c5bb26f534b741cbd69806cc4c26fb1eb7e86",
+      "changes": [
+        "Use package-qualified imports instead of research sys.path edits.",
+        "Replace private paths with FOCUSGRAPH_EVOLUTION_* environment variables.",
+        "Remove private demonstration invocation and correct stale docstrings."
+      ]
+    },
+    {
+      "source": "examples/psfr_fg_optimization/evaluators/gens/utils/runner.py",
+      "source_sha256": "9c51c2b422c187ece344640fc53e8fb1409e8eb6aa3141f1cc626498cff3fc08",
+      "release": "src/focusgraph/psfr/search/combined/evaluators/gens/utils/runner.py",
+      "release_sha256": "a37955c49a0a0af318fa34ae6c9b91cd17ef37d9a768cf4357ae300abefeabf0",
+      "changes": [
+        "Use package-qualified imports instead of research sys.path edits."
+      ]
+    },
+    {
+      "source": "examples/psfr_fg_optimization/evaluators/gens/utils/utils.py",
+      "source_sha256": "ec5c0d43adbb44bd7597e7009424c1d4c93940e02dcb4caab08b27d0bfd5967c",
+      "release": "src/focusgraph/psfr/search/combined/evaluators/gens/utils/utils.py",
+      "release_sha256": "ec5c0d43adbb44bd7597e7009424c1d4c93940e02dcb4caab08b27d0bfd5967c",
+      "changes": []
+    },
+    {
+      "source": "examples/psfr_fg_optimization/config.yaml",
+      "source_sha256": "a14d89cb016d306ea7609d955dd83792d464a65a37895e223536c5c26b802402",
+      "release": "configs/evolution/openevolve_combined.yaml",
+      "release_sha256": "588a6d94cebbaedec7879a0046fb854b8e1c4ac8089cacc96afac4681937c5dd",
+      "changes": [
+        "Replace literal API credential with an environment variable; retain original prompt and search settings."
+      ]
+    },
+    {
+      "source": "examples/psfr_findingdory_intersection_maximization/evolved_programs/findingdory_inclusion_785.py",
+      "source_sha256": "7609fb1da2b8d525adeab832886c61bcaf1505ae0bf96784bf644a033e957eb9",
+      "release": "src/focusgraph/psfr/search/programs/findingdory_inclusion_785.py",
+      "release_sha256": "7609fb1da2b8d525adeab832886c61bcaf1505ae0bf96784bf644a033e957eb9",
+      "changes": []
+    }
+  ],
+  "launcher": {
+    "source": "examples/psfr_findingdory_intersection_maximization/start_evolution.py",
+    "source_sha256": "f1a6071e1fb1ec78952fd0386e3a9c8d4ec02af1185f2b1fb872c0195d19c787",
+    "release": "src/focusgraph/psfr/evolution.py",
+    "changes": [
+      "Argparse CLI for all three examples, explicit input paths, local evaluation, path/config preflight and input hashes.",
+      "Preserve latest_checkpoint selection and OpenEvolve constructor/run flow; add optional iterations and explicit checkpoint.",
+      "Import Config from openevolve.config rather than relying on the local engine __init__ re-export."
+    ]
+  }
+}
